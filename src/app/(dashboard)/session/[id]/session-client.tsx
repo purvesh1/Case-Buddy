@@ -2,10 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  LiveKitRoom,
+  RoomAudioRenderer,
+  useLocalParticipant,
+  useRoomContext,
+  useConnectionState,
+} from "@livekit/components-react";
+import { ConnectionState } from "livekit-client";
 import { CaseBriefPanel } from "@/components/session/case-brief-panel";
 import { VoiceInterface } from "@/components/session/voice-interface";
 import { ExhibitsPanel } from "@/components/session/exhibits-panel";
-import { useLiveKitVoice } from "@/hooks/use-livekit-voice";
 import { useSessionTimer } from "@/hooks/use-session-timer";
 import { endSession } from "@/server/actions/session";
 import type { Case } from "@/types";
@@ -17,10 +24,8 @@ interface Props {
 
 export function SessionClient({ sessionId, caseData }: Props) {
   const router = useRouter();
-  const timer = useSessionTimer();
   const [token, setToken] = useState("");
   const [wsUrl, setWsUrl] = useState("");
-  const [isEnding, setIsEnding] = useState(false);
 
   const tokenFetched = useRef(false);
   useEffect(() => {
@@ -36,7 +41,6 @@ export function SessionClient({ sessionId, caseData }: Props) {
         return res.json();
       })
       .then((data) => {
-        console.log("[session] Got LiveKit token, connecting to room:", data.roomName);
         setToken(data.token);
         setWsUrl(data.wsUrl);
       })
@@ -45,42 +49,80 @@ export function SessionClient({ sessionId, caseData }: Props) {
       });
   }, [sessionId, caseData.id]);
 
-  const { state, amplitudes, isConnected, isMuted, disconnect, toggleMute } =
-    useLiveKitVoice({ token, wsUrl });
+  if (!token || !wsUrl) {
+    return (
+      <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center">
+        <p className="text-[13px] text-muted-foreground/50">Connecting to session...</p>
+      </div>
+    );
+  }
 
+  return (
+    <LiveKitRoom
+      token={token}
+      serverUrl={wsUrl}
+      connect={true}
+      audio={true}
+      video={false}
+    >
+      {/* This handles all room audio playback — no manual track.attach() */}
+      <RoomAudioRenderer />
+      <SessionLayout sessionId={sessionId} caseData={caseData} router={router} />
+    </LiveKitRoom>
+  );
+}
+
+function SessionLayout({
+  sessionId,
+  caseData,
+  router,
+}: {
+  sessionId: string;
+  caseData: Case;
+  router: ReturnType<typeof useRouter>;
+}) {
+  const timer = useSessionTimer();
+  const connectionState = useConnectionState();
+  const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
+  const room = useRoomContext();
+  const [isEnding, setIsEnding] = useState(false);
+
+  // Start timer when connected
   useEffect(() => {
-    if (isConnected) timer.start();
-  }, [isConnected, timer.start]);
+    if (connectionState === ConnectionState.Connected) {
+      timer.start();
+    }
+  }, [connectionState, timer.start]);
+
+  const handleToggleMute = () => {
+    localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled);
+  };
 
   const handleEndSession = async () => {
     if (isEnding) return;
     setIsEnding(true);
     timer.pause();
-    disconnect();
+    room.disconnect();
     await endSession(sessionId, timer.seconds);
     router.push(`/session/${sessionId}/synthesis`);
   };
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)]">
-      {/* Left: Case Brief — reference panel */}
       <aside className="w-[300px] shrink-0 bg-surface-low/40 hidden lg:block overflow-hidden">
         <CaseBriefPanel caseData={caseData} />
       </aside>
 
-      {/* Center: Voice Interface — the stage */}
       <main className="flex-1 bg-background grain relative overflow-hidden">
         <VoiceInterface
-          state={state}
-          amplitudes={amplitudes}
+          connectionState={connectionState}
+          isMicrophoneEnabled={isMicrophoneEnabled}
           timerFormatted={timer.formatted}
-          isMuted={isMuted}
           onEndSession={handleEndSession}
-          onToggleMute={toggleMute}
+          onToggleMute={handleToggleMute}
         />
       </main>
 
-      {/* Right: Exhibits — reference panel */}
       <aside className="w-[280px] shrink-0 bg-surface-low/40 hidden lg:block overflow-hidden">
         <ExhibitsPanel caseData={caseData} />
       </aside>

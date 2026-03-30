@@ -213,7 +213,16 @@ export function useLiveKitVoice({ token, wsUrl }: UseLiveKitVoiceOptions) {
       .connect(wsUrl, token)
       .then(async () => {
         console.log("[lk] connected, participants:", room.remoteParticipants.size);
-        await room.localParticipant.setMicrophoneEnabled(true);
+        // Retry mic publish — engine may not be fully ready on first attempt
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            await room.localParticipant.setMicrophoneEnabled(true);
+            break;
+          } catch (err) {
+            console.warn(`[lk] mic publish attempt ${attempt + 1} failed, retrying...`, err);
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+        }
         // Ensure browser allows audio playback (handles autoplay policy)
         await room.startAudio();
         console.log("[lk] mic enabled, audio started");

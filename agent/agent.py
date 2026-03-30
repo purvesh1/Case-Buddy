@@ -27,6 +27,7 @@ class CaseInterviewer(Agent):
 You are conducting a live case interview with a candidate.
 
 RULES:
+- Speak and transcribe ONLY in English, regardless of the candidate's accent or locale.
 - Speak naturally and conversationally, as a real interviewer would.
 - Present the case scenario clearly, then let the candidate drive the structure.
 - Ask probing follow-up questions when the candidate's reasoning is shallow.
@@ -70,7 +71,6 @@ async def case_interview(ctx: agents.JobContext):
     session = AgentSession(
         llm=google.realtime.RealtimeModel(
             voice="Puck",
-            language="en",
             input_audio_transcription=genai_types.AudioTranscriptionConfig(),
             output_audio_transcription=genai_types.AudioTranscriptionConfig(),
         ),
