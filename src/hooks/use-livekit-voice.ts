@@ -23,9 +23,7 @@ const BAR_COUNT = 48;
 const ANALYSER_FFT_SIZE = 128;
 const IDLE_AMPLITUDE = 0.03;
 
-function subtleRandomAmplitudes(): number[] {
-  return Array.from({ length: BAR_COUNT }, () => IDLE_AMPLITUDE + Math.random() * 0.02);
-}
+const SILENT_AMPLITUDES = Array.from({ length: BAR_COUNT }, () => IDLE_AMPLITUDE);
 
 export function useLiveKitVoice({ token, wsUrl }: UseLiveKitVoiceOptions) {
   const [state, setState] = useState<VoiceState>("idle");
@@ -58,7 +56,7 @@ export function useLiveKitVoice({ token, wsUrl }: UseLiveKitVoiceOptions) {
       }
       setAmplitudes(bars);
     } else {
-      setAmplitudes(subtleRandomAmplitudes());
+      setAmplitudes(SILENT_AMPLITUDES);
     }
     rafRef.current = requestAnimationFrame(animate);
   }, []);

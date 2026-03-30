@@ -5,10 +5,10 @@ import { Waveform } from "./waveform";
 import type { VoiceState } from "@/types";
 
 const stateConfig: Record<VoiceState, { label: string; sublabel: string }> = {
-  idle: { label: "Ready", sublabel: "Tap the microphone to begin" },
-  listening: { label: "Listening", sublabel: "Speak your response" },
-  speaking: { label: "Interviewer", sublabel: "AI partner is responding" },
-  processing: { label: "Processing", sublabel: "Analyzing your response" },
+  idle: { label: "Connecting", sublabel: "Setting up your session" },
+  listening: { label: "Your Turn", sublabel: "Speak your response" },
+  speaking: { label: "Interviewer", sublabel: "Listening to the interviewer" },
+  processing: { label: "Thinking", sublabel: "Preparing a follow-up" },
 };
 
 interface VoiceInterfaceProps {

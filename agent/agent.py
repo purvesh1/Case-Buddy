@@ -13,6 +13,11 @@ from google.genai import types as genai_types
 
 load_dotenv(".env.local")
 
+# Quiet noisy HTTP/2 debug logs from Supabase client
+logging.getLogger("hpack").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 logger = logging.getLogger("case-buddy-agent")
 
 
@@ -65,6 +70,7 @@ async def case_interview(ctx: agents.JobContext):
     session = AgentSession(
         llm=google.realtime.RealtimeModel(
             voice="Puck",
+            language="en",
             input_audio_transcription=genai_types.AudioTranscriptionConfig(),
             output_audio_transcription=genai_types.AudioTranscriptionConfig(),
         ),
