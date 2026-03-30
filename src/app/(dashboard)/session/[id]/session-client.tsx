@@ -20,6 +20,7 @@ export function SessionClient({ sessionId, caseData }: Props) {
   const timer = useSessionTimer();
   const [token, setToken] = useState("");
   const [wsUrl, setWsUrl] = useState("");
+  const [isEnding, setIsEnding] = useState(false);
 
   const tokenFetched = useRef(false);
   useEffect(() => {
@@ -44,16 +45,16 @@ export function SessionClient({ sessionId, caseData }: Props) {
       });
   }, [sessionId, caseData.id]);
 
-  const { state, amplitudes, isConnected, isMuted, disconnect, toggleMute } = useLiveKitVoice({
-    token,
-    wsUrl,
-  });
+  const { state, amplitudes, isConnected, isMuted, disconnect, toggleMute } =
+    useLiveKitVoice({ token, wsUrl });
 
   useEffect(() => {
     if (isConnected) timer.start();
   }, [isConnected, timer.start]);
 
   const handleEndSession = async () => {
+    if (isEnding) return;
+    setIsEnding(true);
     timer.pause();
     disconnect();
     await endSession(sessionId, timer.seconds);
@@ -61,11 +62,14 @@ export function SessionClient({ sessionId, caseData }: Props) {
   };
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] relative">
-      <div className="w-[320px] shrink-0 bg-surface-low/50 border-r border-border/30 hidden lg:block">
+    <div className="flex h-[calc(100vh-3.5rem)]">
+      {/* Left: Case Brief — reference panel */}
+      <aside className="w-[300px] shrink-0 bg-surface-low/40 hidden lg:block overflow-hidden">
         <CaseBriefPanel caseData={caseData} />
-      </div>
-      <div className="flex-1 bg-background grain relative overflow-hidden">
+      </aside>
+
+      {/* Center: Voice Interface — the stage */}
+      <main className="flex-1 bg-background grain relative overflow-hidden">
         <VoiceInterface
           state={state}
           amplitudes={amplitudes}
@@ -74,10 +78,12 @@ export function SessionClient({ sessionId, caseData }: Props) {
           onEndSession={handleEndSession}
           onToggleMute={toggleMute}
         />
-      </div>
-      <div className="w-[300px] shrink-0 bg-surface-low/50 border-l border-border/30 hidden lg:block">
+      </main>
+
+      {/* Right: Exhibits — reference panel */}
+      <aside className="w-[280px] shrink-0 bg-surface-low/40 hidden lg:block overflow-hidden">
         <ExhibitsPanel caseData={caseData} />
-      </div>
+      </aside>
     </div>
   );
 }

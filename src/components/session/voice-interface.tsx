@@ -1,14 +1,33 @@
 "use client";
 
-import { Mic, MicOff, Square } from "lucide-react";
+import { Mic, MicOff, PhoneOff } from "lucide-react";
 import { Waveform } from "./waveform";
 import type { VoiceState } from "@/types";
 
-const stateConfig: Record<VoiceState, { label: string; sublabel: string }> = {
-  idle: { label: "Connecting", sublabel: "Setting up your session" },
-  listening: { label: "Your Turn", sublabel: "Speak your response" },
-  speaking: { label: "Interviewer", sublabel: "Listening to the interviewer" },
-  processing: { label: "Thinking", sublabel: "Preparing a follow-up" },
+const stateConfig: Record<
+  VoiceState,
+  { label: string; sublabel: string; dotClass: string }
+> = {
+  idle: {
+    label: "Connecting",
+    sublabel: "Setting up your session",
+    dotClass: "bg-muted-foreground/30",
+  },
+  listening: {
+    label: "Your Turn",
+    sublabel: "Speak your response",
+    dotClass: "bg-sage animate-[pulse-soft_2s_ease-in-out_infinite]",
+  },
+  speaking: {
+    label: "Interviewer",
+    sublabel: "Listening to the interviewer",
+    dotClass: "bg-sage animate-[pulse-soft_1.4s_ease-in-out_infinite]",
+  },
+  processing: {
+    label: "Thinking",
+    sublabel: "Preparing a follow-up",
+    dotClass: "bg-warm animate-[pulse-soft_1s_ease-in-out_infinite]",
+  },
 };
 
 interface VoiceInterfaceProps {
@@ -29,86 +48,103 @@ export function VoiceInterface({
   onToggleMute,
 }: VoiceInterfaceProps) {
   const config = stateConfig[state];
+  const isLive = state === "listening" || state === "speaking";
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-10 p-8 relative">
-      {/* Ambient glow behind everything */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+    <div className="flex h-full flex-col items-center justify-center relative select-none">
+      {/* Reactive ambient — intensity driven by actual voice state */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
         <div
-          className="w-[400px] h-[400px] rounded-full blur-[120px] transition-all duration-1000"
+          className="rounded-full blur-[100px] transition-all duration-[1200ms] ease-out"
           style={{
+            width: state === "speaking" ? 500 : state === "listening" ? 360 : 200,
+            height: state === "speaking" ? 500 : state === "listening" ? 360 : 200,
             background:
               state === "speaking"
-                ? "radial-gradient(circle, rgba(74, 124, 89, 0.08) 0%, transparent 70%)"
+                ? "radial-gradient(circle, rgba(74, 124, 89, 0.12) 0%, rgba(157, 211, 170, 0.04) 60%, transparent 100%)"
                 : state === "listening"
-                ? "radial-gradient(circle, rgba(107, 158, 120, 0.06) 0%, transparent 70%)"
-                : "radial-gradient(circle, rgba(107, 158, 120, 0.02) 0%, transparent 70%)",
+                  ? "radial-gradient(circle, rgba(107, 158, 120, 0.07) 0%, transparent 70%)"
+                  : "radial-gradient(circle, rgba(107, 158, 120, 0.02) 0%, transparent 70%)",
+            opacity: isMuted ? 0.3 : 1,
           }}
         />
       </div>
 
-      {/* Timer */}
-      <div className="relative text-center space-y-1">
-        <p className="heading-serif text-[48px] font-extralight tabular-nums tracking-tight text-foreground/80">
-          {timerFormatted}
-        </p>
-      </div>
-
-      {/* Waveform */}
-      <div className="relative py-2">
-        <Waveform amplitudes={amplitudes} state={state} />
-      </div>
-
-      {/* Status */}
-      <div className="text-center space-y-1.5">
-        <div className="flex items-center justify-center gap-2">
-          <span
-            className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
-              state === "idle"
-                ? "bg-muted-foreground/30"
-                : state === "listening"
-                ? "bg-sage"
-                : state === "speaking"
-                ? "bg-sage"
-                : "bg-warm"
-            }`}
+      {/* Content stack */}
+      <div className="relative z-10 flex flex-col items-center gap-8">
+        {/* Timer — large editorial serif, the anchor */}
+        <div className="text-center">
+          <p
+            className="heading-serif tabular-nums tracking-tight transition-colors duration-500"
             style={{
-              animation: state !== "idle" ? "pulse-soft 2s ease-in-out infinite" : "none",
+              fontSize: "clamp(2.5rem, 5vw, 3.5rem)",
+              lineHeight: 1,
+              color: isLive
+                ? "var(--foreground)"
+                : "color-mix(in srgb, var(--foreground) 40%, transparent)",
             }}
-          />
-          <span className="text-[13px] font-medium">{config.label}</span>
+          >
+            {timerFormatted}
+          </p>
         </div>
-        <p className="text-[11px] text-muted-foreground/50">{config.sublabel}</p>
+
+        {/* Waveform — the heart of the interface */}
+        <div
+          className="relative transition-opacity duration-500"
+          style={{ opacity: isMuted ? 0.25 : 1 }}
+        >
+          <Waveform amplitudes={amplitudes} state={state} />
+        </div>
+
+        {/* State indicator */}
+        <div className="flex flex-col items-center gap-1">
+          <div className="flex items-center gap-2">
+            <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${config.dotClass}`} />
+            <span className="text-[13px] font-semibold tracking-wide">
+              {isMuted ? "Muted" : config.label}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted-foreground/50 transition-opacity duration-300">
+            {isMuted ? "Tap microphone to unmute" : config.sublabel}
+          </p>
+        </div>
+
+        {/* Controls */}
+        <div className="flex items-center gap-5 mt-2">
+          {/* End session — secondary, always accessible */}
+          <button
+            onClick={onEndSession}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-destructive/8 text-destructive/50 hover:bg-destructive/15 hover:text-destructive transition-all duration-200"
+            aria-label="End session"
+          >
+            <PhoneOff className="h-4 w-4" />
+          </button>
+
+          {/* Mic — primary control */}
+          <button
+            onClick={onToggleMute}
+            className={`relative flex h-16 w-16 items-center justify-center rounded-full transition-all duration-300 ${
+              isMuted
+                ? "bg-surface-highest text-muted-foreground hover:text-foreground"
+                : "gradient-primary text-white shadow-ambient-sm"
+            }`}
+            aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
+          >
+            {/* Live ring — only when actively listening and unmuted */}
+            {!isMuted && state === "listening" && (
+              <span className="absolute inset-[-3px] rounded-full border-2 border-sage/30 animate-[breathe_3s_ease-in-out_infinite]" />
+            )}
+            {isMuted ? (
+              <MicOff className="h-5 w-5" />
+            ) : (
+              <Mic className="h-5 w-5 relative z-10" />
+            )}
+          </button>
+
+          {/* Spacer to balance the layout */}
+          <div className="w-11" />
+        </div>
       </div>
-
-      {/* Mic button */}
-      <button
-        onClick={onToggleMute}
-        className={`relative flex h-14 w-14 items-center justify-center rounded-full transition-all duration-300 ${
-          !isMuted
-            ? "gradient-primary text-white shadow-ambient-sm"
-            : "bg-surface-high text-muted-foreground hover:text-foreground hover:bg-surface-highest"
-        }`}
-        aria-label={isMuted ? "Unmute microphone" : "Mute microphone"}
-      >
-        {!isMuted && state === "listening" && (
-          <span className="absolute inset-0 rounded-full gradient-primary opacity-20 animate-ping" />
-        )}
-        {isMuted ? (
-          <MicOff className="h-5 w-5" />
-        ) : (
-          <Mic className="h-5 w-5 relative z-10" />
-        )}
-      </button>
-
-      {/* End session */}
-      <button
-        onClick={onEndSession}
-        className="flex items-center gap-2 px-5 py-2 rounded-lg text-[12px] font-medium text-destructive/60 hover:text-destructive hover:bg-destructive/5 transition-all duration-200"
-      >
-        <Square className="h-3 w-3" />
-        End Session
-      </button>
     </div>
   );
 }

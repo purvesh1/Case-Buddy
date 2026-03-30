@@ -1,53 +1,67 @@
 "use client";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { FileText, Info } from "lucide-react";
+import { FileText } from "lucide-react";
+import { formatLabel } from "@/lib/format";
 import type { Case } from "@/types";
 
 export function ExhibitsPanel({ caseData }: { caseData: Case }) {
   return (
     <ScrollArea className="h-full">
-      <div className="p-6 space-y-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/50">
-          Reference Materials
+      <div className="p-5 pt-6 space-y-6">
+        <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/40">
+          Reference
         </p>
 
+        {/* Exhibits */}
         {caseData.exhibitCount > 0 ? (
-          <div className="rounded-lg bg-surface-high/60 p-4 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <FileText className="h-3.5 w-3.5 text-sage/60" />
-              <h4 className="text-[12px] font-semibold">Case Exhibits</h4>
-            </div>
-            <p className="text-[11px] leading-[1.7] text-muted-foreground/70">
-              {caseData.exhibitCount} exhibit{caseData.exhibitCount > 1 ? "s" : ""} for this case.
-              Exhibits will be presented by the interviewer during the session as needed.
+          <div className="space-y-2">
+            {Array.from({ length: caseData.exhibitCount }, (_, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-2.5 rounded-lg bg-surface-high/40 px-3 py-2.5"
+              >
+                <FileText className="h-3.5 w-3.5 text-sage/50 shrink-0" />
+                <span className="text-[12px] text-foreground/60">
+                  Exhibit {i + 1}
+                </span>
+              </div>
+            ))}
+            <p className="text-[10px] text-muted-foreground/35 leading-relaxed pt-1">
+              Exhibits are presented during the interview when relevant to your analysis.
             </p>
           </div>
         ) : (
-          <div className="rounded-lg bg-surface-high/60 p-4 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <Info className="h-3.5 w-3.5 text-muted-foreground/40" />
-              <h4 className="text-[12px] font-semibold">No Exhibits</h4>
-            </div>
-            <p className="text-[11px] leading-[1.7] text-muted-foreground/70">
-              This case does not include supplementary exhibits.
-            </p>
-          </div>
+          <p className="text-[11px] text-muted-foreground/40 leading-[1.7]">
+            This case does not include supplementary exhibits.
+          </p>
         )}
 
-        {/* Case metadata */}
-        <div className="rounded-lg bg-surface-high/60 p-4 space-y-3">
-          <h4 className="text-[12px] font-semibold">Case Details</h4>
-          <div className="grid grid-cols-2 gap-2">
+        {/* Divider */}
+        <div className="h-px bg-gradient-to-r from-transparent via-muted-foreground/8 to-transparent" />
+
+        {/* Case meta */}
+        <div className="space-y-3">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/40">
+            Case Details
+          </p>
+          <div className="space-y-1.5">
             {[
-              { label: "Duration", value: `${caseData.estimatedMinutes}m` },
-              { label: "Difficulty", value: caseData.difficulty.charAt(0).toUpperCase() + caseData.difficulty.slice(1) },
+              { label: "Firm Style", value: caseData.company },
+              { label: "Type", value: formatLabel(caseData.type) },
               { label: "Industry", value: caseData.industry },
-              { label: "Firm", value: caseData.company },
-            ].map((m) => (
-              <div key={m.label} className="rounded-md bg-surface-highest/60 p-2.5 text-center">
-                <p className="text-[10px] text-muted-foreground/50">{m.label}</p>
-                <p className="text-[13px] font-medium mt-0.5">{m.value}</p>
+              { label: "Est. Duration", value: `${caseData.estimatedMinutes} min` },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-between py-1.5"
+              >
+                <span className="text-[10px] text-muted-foreground/40">
+                  {item.label}
+                </span>
+                <span className="text-[11px] font-medium text-foreground/70">
+                  {item.value}
+                </span>
               </div>
             ))}
           </div>
