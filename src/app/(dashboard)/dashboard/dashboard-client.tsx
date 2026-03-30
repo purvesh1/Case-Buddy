@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, TrendingUp, Clock, Target, BookOpen } from "lucide-react";
+import { scoreGradient, scoreColor, scoreClasses } from "@/lib/format";
 import type { Feedback, Case } from "@/types";
 
 interface Props {
@@ -117,12 +118,7 @@ export function DashboardClient({
                     className="h-full rounded-full transition-all duration-1000 ease-out"
                     style={{
                       width: `${dim.avg}%`,
-                      background:
-                        dim.avg >= 85
-                          ? "linear-gradient(90deg, #9dd3aa, #4a7c59)"
-                          : dim.avg >= 70
-                          ? "linear-gradient(90deg, #c4a66a, #a08540)"
-                          : "#c0392b",
+                      background: scoreGradient(dim.avg),
                     }}
                   />
                 </div>
@@ -183,12 +179,7 @@ export function DashboardClient({
                           className="h-5 w-1 rounded-full"
                           title={`${d.name}: ${d.score}`}
                           style={{
-                            backgroundColor:
-                              d.score >= 85
-                                ? "#4a7c59"
-                                : d.score >= 70
-                                ? "#c4a66a"
-                                : "#c0392b",
+                            backgroundColor: scoreColor(d.score),
                             opacity: 0.5,
                           }}
                         />

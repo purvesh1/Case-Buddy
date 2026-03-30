@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FileText, BookOpen, X } from "lucide-react";
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -86,6 +87,7 @@ function SessionLayout({
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const room = useRoomContext();
   const [isEnding, setIsEnding] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<"brief" | "exhibits" | null>(null);
 
   // Start timer when connected
   useEffect(() => {
@@ -108,7 +110,7 @@ function SessionLayout({
   };
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)]">
+    <div className="flex h-[calc(100vh-3.5rem)] relative">
       <aside className="w-[300px] shrink-0 bg-surface-low/40 hidden lg:block overflow-hidden">
         <CaseBriefPanel caseData={caseData} />
       </aside>
@@ -126,6 +128,59 @@ function SessionLayout({
       <aside className="w-[280px] shrink-0 bg-surface-low/40 hidden lg:block overflow-hidden">
         <ExhibitsPanel caseData={caseData} />
       </aside>
+
+      {/* Mobile panel toggles */}
+      <div className="lg:hidden fixed bottom-6 left-4 right-4 flex justify-center gap-2 z-30">
+        <button
+          onClick={() => setMobilePanel(mobilePanel === "brief" ? null : "brief")}
+          className="flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-card tonal-lift text-[11px] font-medium text-muted-foreground hover:text-foreground transition-all duration-200"
+          aria-label="Show case brief"
+        >
+          <BookOpen className="h-3.5 w-3.5" />
+          Brief
+        </button>
+        <button
+          onClick={() => setMobilePanel(mobilePanel === "exhibits" ? null : "exhibits")}
+          className="flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-card tonal-lift text-[11px] font-medium text-muted-foreground hover:text-foreground transition-all duration-200"
+          aria-label="Show exhibits"
+        >
+          <FileText className="h-3.5 w-3.5" />
+          Exhibits
+        </button>
+      </div>
+
+      {/* Mobile slide-up drawer */}
+      {mobilePanel && (
+        <div className="lg:hidden fixed inset-0 z-40">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-background/60 backdrop-blur-sm"
+            onClick={() => setMobilePanel(null)}
+          />
+          {/* Panel */}
+          <div className="absolute bottom-0 left-0 right-0 max-h-[70vh] bg-card rounded-t-2xl tonal-lift overflow-hidden animate-in-up">
+            <div className="flex items-center justify-between px-5 pt-4 pb-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/40">
+                {mobilePanel === "brief" ? "Case Brief" : "Exhibits"}
+              </p>
+              <button
+                onClick={() => setMobilePanel(null)}
+                className="p-1.5 rounded-md text-muted-foreground/40 hover:text-foreground transition-colors"
+                aria-label="Close panel"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto max-h-[calc(70vh-3rem)]">
+              {mobilePanel === "brief" ? (
+                <CaseBriefPanel caseData={caseData} />
+              ) : (
+                <ExhibitsPanel caseData={caseData} />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

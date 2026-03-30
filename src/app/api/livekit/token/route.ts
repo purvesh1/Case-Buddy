@@ -40,10 +40,11 @@ export async function POST(req: Request) {
     caseInstructions: caseData.aiInstructions || caseData.description,
   });
 
-  // Create room
+  // Create room with timeout to prevent orphaned rooms
   const roomService = new RoomServiceClient(httpUrl, apiKey, apiSecret);
   await roomService.createRoom({
     name: roomName,
+    emptyTimeout: 120,
   });
 
   // Dispatch agent with metadata (accessible via ctx.job.metadata in the agent)

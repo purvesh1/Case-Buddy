@@ -200,7 +200,7 @@
 
   /* Signature gradient */
   .gradient-primary {
-    background: linear-gradient(135deg, #9dd3aa 0%, #4a7c59 100%);
+    background: linear-gradient(135deg, var(--chart-3) 0%, var(--sage) 100%);
   }
 
   /* Ambient shadow — tinted, never pure black */
@@ -240,7 +240,7 @@
 
   /* Text gradient */
   .text-gradient-sage {
-    background: linear-gradient(135deg, #9dd3aa, #4a7c59);
+    background: linear-gradient(135deg, var(--chart-3), var(--sage));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -277,4 +277,48 @@
 @keyframes breathe {
   0%, 100% { transform: scale(1); opacity: 0.6; }
   50% { transform: scale(1.05); opacity: 1; }
+}
+
+/* ============================================
+   LiveKit BarVisualizer — styled for Rooted Precision
+   ============================================ */
+.lk-audio-bar-visualizer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+}
+
+.lk-audio-bar {
+  width: 2.5px;
+  min-height: 3px;
+  border-radius: 9999px;
+  background: var(--sage);
+  opacity: 0.25;
+  transition: height 80ms linear, opacity 80ms linear;
+}
+
+/* Speaking — sage gradient, bright */
+[data-lk-va-state="speaking"] .lk-audio-bar {
+  opacity: 0.7;
+}
+
+/* Listening — muted sage */
+[data-lk-va-state="listening"] .lk-audio-bar {
+  background: var(--sage);
+  opacity: 0.2;
+}
+
+/* Thinking — warm accent */
+[data-lk-va-state="thinking"] .lk-audio-bar {
+  background: var(--warm);
+  opacity: 0.35;
+}
+
+/* Idle / connecting — barely visible */
+[data-lk-va-state="disconnected"] .lk-audio-bar,
+[data-lk-va-state="connecting"] .lk-audio-bar {
+  opacity: 0.08;
 }

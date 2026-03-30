@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, X, SlidersHorizontal, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatLabel } from "@/lib/format";
+import { useDebounce } from "@/hooks/use-debounce";
 import type { CaseType, CaseDifficulty, Company } from "@/types";
 
 interface FilterBarProps {
@@ -27,7 +28,7 @@ function ChipToggle({ label, active, onClick }: { label: string; active: boolean
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "text-[11px] font-medium rounded-md px-2.5 py-1 transition-all duration-200 whitespace-nowrap",
+        "text-[11px] font-medium rounded-md px-2.5 py-1 transition-all duration-200 whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sage/50",
         active
           ? "bg-sage/10 text-sage"
           : "text-muted-foreground/60 hover:text-muted-foreground hover:bg-surface-high"
@@ -53,6 +54,20 @@ export function FilterBar({
   difficulties,
 }: FilterBarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [localSearch, setLocalSearch] = useState(search);
+  const debouncedSearch = useDebounce(localSearch, 300);
+
+  // Sync debounced value upstream
+  useEffect(() => {
+    if (debouncedSearch !== search) {
+      onSearchChange(debouncedSearch);
+    }
+  }, [debouncedSearch, search, onSearchChange]);
+
+  // Sync external search changes (e.g. clear button) back to local state
+  useEffect(() => {
+    setLocalSearch(search);
+  }, [search]);
 
   const hasFilters =
     search || selectedCompanies.length > 0 || selectedTypes.length > 0 || selectedDifficulties.length > 0;
@@ -92,8 +107,8 @@ export function FilterBar({
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/40" />
           <input
             type="text"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
             placeholder="Search by title, company, or industry..."
             className="w-full h-9 rounded-lg bg-surface-high/50 pl-9 pr-4 text-[13px] text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-sage/30 transition-all duration-200"
           />

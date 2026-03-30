@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Share2, ChevronDown } from "lucide-react";
 import { MetricsPanel } from "@/components/feedback/metrics-panel";
 import { TranscriptViewer } from "@/components/feedback/transcript-viewer";
 import { InsightsPanel } from "@/components/feedback/insights-panel";
 import { cn } from "@/lib/utils";
-import { formatLabel } from "@/lib/format";
+import { formatLabel, scoreClasses, scoreColor } from "@/lib/format";
 import type { Case, Feedback, TranscriptEntry } from "@/types";
 
 interface Props {
@@ -25,6 +25,18 @@ export function FeedbackClient({
 }: Props) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    function handleClick(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [dropdownOpen]);
 
   const currentFeedback = feedbacks[selectedIndex] ?? feedbacks[0];
 
@@ -72,7 +84,7 @@ export function FeedbackClient({
         <div className="flex items-center gap-2">
           {/* Attempt selector */}
           {feedbacks.length > 1 && (
-            <div className="relative">
+            <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
                 className={cn(
@@ -124,11 +136,7 @@ export function FeedbackClient({
                         <span
                           className={cn(
                             "heading-serif text-[15px] font-medium tabular-nums",
-                            fb.overallScore >= 85
-                              ? "text-sage"
-                              : fb.overallScore >= 70
-                              ? "text-warm"
-                              : "text-destructive"
+                            scoreClasses(fb.overallScore)
                           )}
                         >
                           {fb.overallScore}

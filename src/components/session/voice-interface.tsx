@@ -1,8 +1,12 @@
 "use client";
 
 import { Mic, MicOff, PhoneOff } from "lucide-react";
-import { useVoiceAssistant, BarVisualizer } from "@livekit/components-react";
-import { ConnectionState } from "livekit-client";
+import {
+  useVoiceAssistant,
+  BarVisualizer,
+  useTracks,
+} from "@livekit/components-react";
+import { ConnectionState, Track } from "livekit-client";
 
 interface VoiceInterfaceProps {
   connectionState: ConnectionState;
@@ -19,12 +23,19 @@ export function VoiceInterface({
   onEndSession,
   onToggleMute,
 }: VoiceInterfaceProps) {
-  const { state: agentState, audioTrack } = useVoiceAssistant();
+  const { state: agentState, audioTrack: agentAudioTrack } = useVoiceAssistant();
   const isConnected = connectionState === ConnectionState.Connected;
   const isMuted = !isMicrophoneEnabled;
 
+  // Get local mic track so visualizer reacts to user's voice too
+  const localTracks = useTracks([Track.Source.Microphone]);
+  const localMicTrack = localTracks.find((t) => t.participant.isLocal);
+
   const isSpeaking = agentState === "speaking";
   const isListening = agentState === "listening";
+
+  // Swap visualizer source: user mic when listening, agent audio when speaking
+  const activeTrack = isListening && localMicTrack ? localMicTrack : agentAudioTrack;
 
   const stateLabel = !isConnected
     ? "Connecting"
@@ -85,14 +96,14 @@ export function VoiceInterface({
           {timerFormatted}
         </p>
 
-        {/* LiveKit BarVisualizer — real audio data, not fake */}
+        {/* LiveKit BarVisualizer — swaps between agent audio and user mic */}
         <div
           className="h-[72px] w-[280px] transition-opacity duration-500"
           style={{ opacity: isMuted ? 0.25 : 1 }}
         >
-          {audioTrack ? (
+          {activeTrack ? (
             <BarVisualizer
-              trackRef={audioTrack}
+              trackRef={activeTrack}
               state={agentState}
               barCount={48}
               options={{ minHeight: 2 }}
@@ -113,7 +124,7 @@ export function VoiceInterface({
         </div>
 
         {/* State indicator */}
-        <div className="flex flex-col items-center gap-1">
+        <div className="flex flex-col items-center gap-1" aria-live="polite" aria-atomic="true">
           <div className="flex items-center gap-2">
             <span
               className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${

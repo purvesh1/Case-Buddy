@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Bell, Sun, Moon, LogOut, Menu, X } from "lucide-react";
+import { Sun, Moon, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/server/actions/auth";
 import type { User } from "@/types";
@@ -69,14 +69,6 @@ export function Header({ user }: { user: User | null }) {
 
         {/* Right: Actions */}
         <div className="flex items-center gap-0.5 ml-auto">
-          <button
-            className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors duration-200 hidden sm:block"
-            aria-label="Notifications"
-            title="Coming soon"
-          >
-            <Bell className="h-[15px] w-[15px]" />
-          </button>
-
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             className="p-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors duration-200"

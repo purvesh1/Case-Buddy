@@ -7,6 +7,18 @@ import { CaseGrid } from "@/components/library/case-grid";
 import type { CaseFilterOptions } from "@/db/queries/cases";
 import type { Case, CaseType, CaseDifficulty, Company } from "@/types";
 
+function paginationRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const items: (number | "...")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) items.push("...");
+  for (let i = start; i <= end; i++) items.push(i);
+  if (end < total - 1) items.push("...");
+  items.push(total);
+  return items;
+}
+
 interface Props {
   cases: Case[];
   total: number;
@@ -122,23 +134,32 @@ export function LibraryClient({
           >
             Prev
           </button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <button
-              key={p}
-              onClick={() =>
-                updateParams({ page: p > 1 ? String(p) : null })
-              }
-              aria-label={`Page ${p}`}
-              aria-current={p === initialPage ? "page" : undefined}
-              className={`h-7 w-7 rounded-lg text-[12px] font-medium transition-all duration-200 ${
-                p === initialPage
-                  ? "bg-sage/10 text-sage"
-                  : "text-muted-foreground/40 hover:text-foreground"
-              }`}
-            >
-              {p}
-            </button>
-          ))}
+          {paginationRange(initialPage, totalPages).map((item, i) =>
+            item === "..." ? (
+              <span
+                key={`ellipsis-${i}`}
+                className="h-7 w-7 flex items-center justify-center text-[12px] text-muted-foreground/30"
+              >
+                ...
+              </span>
+            ) : (
+              <button
+                key={item}
+                onClick={() =>
+                  updateParams({ page: item > 1 ? String(item) : null })
+                }
+                aria-label={`Page ${item}`}
+                aria-current={item === initialPage ? "page" : undefined}
+                className={`h-7 w-7 rounded-lg text-[12px] font-medium transition-all duration-200 ${
+                  item === initialPage
+                    ? "bg-sage/10 text-sage"
+                    : "text-muted-foreground/40 hover:text-foreground"
+                }`}
+              >
+                {item}
+              </button>
+            )
+          )}
           <button
             onClick={() =>
               updateParams({

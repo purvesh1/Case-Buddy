@@ -48,3 +48,5 @@ next-env.d.ts
 agent/.venv/
 __pycache__/
 *.pyc
+.specify/
+agent/.next/

@@ -1,8 +1,11 @@
 "use client";
 
+import { useId } from "react";
+import { scoreGradient } from "@/lib/format";
 import type { FeedbackDimension } from "@/types";
 
 function ScoreRing({ score }: { score: number }) {
+  const gradientId = useId();
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (score / 100) * circumference;
@@ -26,7 +29,7 @@ function ScoreRing({ score }: { score: number }) {
           cy="50"
           r={radius}
           fill="none"
-          stroke="url(#scoreGradient)"
+          stroke={`url(#${gradientId})`}
           strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -34,9 +37,9 @@ function ScoreRing({ score }: { score: number }) {
           style={{ transition: "stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1)" }}
         />
         <defs>
-          <linearGradient id="scoreGradient" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#9dd3aa" />
-            <stop offset="100%" stopColor="#4a7c59" />
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--chart-3)" />
+            <stop offset="100%" stopColor="var(--sage)" />
           </linearGradient>
         </defs>
       </svg>
@@ -63,12 +66,7 @@ function DimensionBar({ dimension }: { dimension: FeedbackDimension }) {
           className="h-full rounded-full transition-all duration-1000 ease-out"
           style={{
             width: `${dimension.score}%`,
-            background:
-              dimension.score >= 85
-                ? "linear-gradient(90deg, #9dd3aa, #4a7c59)"
-                : dimension.score >= 70
-                ? "linear-gradient(90deg, #c4a66a, #a08540)"
-                : "#c0392b",
+            background: scoreGradient(dimension.score),
           }}
         />
       </div>
